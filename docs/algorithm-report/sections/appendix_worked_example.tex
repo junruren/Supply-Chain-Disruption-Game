@@ -1,0 +1,77 @@
+\section*{Appendix A: Worked Numerical Example (Practice Parameters)}
+
+\subsection*{Given Practice Parameters}
+\begin{itemize}
+    \item Demand: $\mu = 600$, $\sigma = 250$, disruption multiplier $m=2$
+    \item Costs: $h=1.0$, $b=2.5$, $c_O=5.0$, $c_L=6.5$
+    \item Lead times: $L_O=3$, $L_L=1$, local capacity $\text{cap}_L=500$
+\end{itemize}
+
+Default dual-index parameters from implementation are approximately:
+\[
+S_{\text{total}} \approx 2682.97, \qquad s_{\text{fast}} = 1200.00, \qquad s_{\text{disrupt}} \approx 2600.09
+\]
+
+\subsection*{Week Example (Normal Week)}
+Assume start-of-week values:
+\[
+OH_t = 1493, \quad BO_t = 0, \quad \text{pipeline}^{(L)}=[0], \quad \text{pipeline}^{(O)}=[91,392,0]
+\]
+
+Compute positions:
+\[
+\text{net\_on\_hand}_t = 1493 - 0 = 1493
+\]
+\[
+IP_t = 1493 + (0) + (91+392+0) = 1976
+\]
+\[
+EP_t = 1493 + (0) = 1493
+\]
+
+No disruption this week, so local target is $s_{\text{fast}}=1200$:
+\[
+q^{(L)}_{t,\text{raw}} = \max(0,1200-1493)=0 \Rightarrow q^{(L)}_t=0
+\]
+
+Overseas order:
+\[
+q^{(O)}_{t,\text{raw}} = \max(0,2682.97-(1976+0))=706.97
+\]
+\[
+q^{(O)}_t = \operatorname{RoundHalfUp}(706.97)=707
+\]
+
+So recommended orders are:
+\[
+(q^{(L)}_t, q^{(O)}_t) = (0,707)
+\]
+
+If realized demand is $D_t=707$, end-of-week state is:
+\[
+OH_{t,\text{end}}=\max(0,1493-(707+0))=786,
+\qquad BO_{t,\text{end}}=0
+\]
+
+Weekly cost (if accepted equals submitted):
+\[
+\text{PurchaseCost}_t = 5.0(707) + 6.5(0) = 3535
+\]
+\[
+\text{HoldingCost}_t = 1.0\cdot\max(0,1493-707-0)=786
+\]
+\[
+\text{BackorderCost}_t = 2.5\cdot\max(0,707+0-1493)=0
+\]
+\[
+\text{WeekCost}_t = 3535+786+0=4321
+\]
+
+\subsection*{Short Disruption Variant (Same State)}
+If overseas is disrupted this week:
+\begin{itemize}
+    \item local target switches to $s_{\text{disrupt}} \approx 2600.09$
+    \item raw local order $\approx 1107.09$, then capped to 500 by local capacity
+    \item overseas order is forced to 0
+\end{itemize}
+So recommendation becomes approximately $(500,0)$.

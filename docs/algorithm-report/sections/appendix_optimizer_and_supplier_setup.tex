@@ -1,0 +1,30 @@
+\section*{Appendix B: Setup-Stage Modules (Not Weekly Control Law)}
+
+\subsection*{What ``Optimize parameters'' does}
+This setup button tunes dual-index parameters $(S_{\text{total}}, s_{\text{fast}}, s_{\text{disrupt}})$ by Monte Carlo simulation.
+
+Algorithm summary:
+\begin{enumerate}
+    \item Start from current/default dual-index parameters.
+    \item Stage 1 grid around baseline multipliers $\{0.8, 1.0, 1.2\}$ for each parameter.
+    \item Stage 2 local refinement around stage-1 best with deltas $\{-10\%,-5\%,0,+5\%,+10\%\}$.
+    \item For each candidate, simulate many runs and compute mean total cost.
+    \item Keep the candidate with minimum estimated mean cost.
+\end{enumerate}
+
+This step adjusts future recommendations by changing policy parameters, but it does not change the weekly decision equation itself.
+
+\subsection*{What ``Recommend supplier setup'' does}
+This setup button compares feasible sourcing structures by simulation:
+\begin{itemize}
+    \item overseas only
+    \item local only
+    \item both suppliers
+\end{itemize}
+
+For each candidate setup, the system applies an appropriate default policy and simulates expected total cost.
+The lowest expected-cost setup is recommended.
+
+\subsection*{Important Interpretation}
+Both buttons are planning aids for initial policy calibration.
+The live weekly recommendation logic remains the same equations documented in this report.

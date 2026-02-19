@@ -1,0 +1,41 @@
+\section*{Runbook: How to Use the Algorithm During the Game}
+
+\subsection*{Goal}
+Each week, pick local and overseas order quantities that balance stockout risk, holding risk, local capacity, and overseas disruption exposure.
+
+\subsection*{Operator Checklist (Plain Language)}
+\begin{enumerate}
+    \item \textbf{Start of week:} receive whatever was already in transit.
+    \item \textbf{Read game screen:} type current on-hand inventory and backorders.
+    \item \textbf{Disruption check:} if game says overseas disrupted, mark disruption.
+    \item \textbf{Read recommendations:}
+    \begin{itemize}
+        \item if no disruption: use both overseas and local recommendations
+        \item if disrupted: use local recommendation only (overseas forced to zero)
+    \end{itemize}
+    \item \textbf{Lock orders:} confirm submitted quantities.
+    \item \textbf{Week results:} enter realized demand and advance.
+\end{enumerate}
+
+\subsection*{What Changes Recommendations Week to Week}
+\begin{itemize}
+    \item Updated on-hand and backorders after realized demand.
+    \item Pipeline movement (arrivals and new accepted orders).
+    \item Disruption status for the current week.
+    \item Capacity truncation when local raw recommendation exceeds capacity.
+\end{itemize}
+
+\subsection*{Common Pitfalls and Built-In Guardrails}
+\begin{itemize}
+    \item \textbf{Local capacity cap:} local orders are auto-capped at local weekly capacity.
+    \item \textbf{Overseas disruption:} overseas order is automatically set to 0 when disrupted.
+    \item \textbf{Backorders carry over:} backorders reduce usable inventory in the next decision.
+    \item \textbf{Integer rounding:} all recommendations are rounded by half-up rule.
+\end{itemize}
+
+\subsection*{Interpretation Tips for Class Use}
+\begin{itemize}
+    \item Use local channel to protect near-term service (expedite position target).
+    \item Use overseas channel to fill medium-term total inventory gap.
+    \item During disruptions, expect local recommendation to jump toward $s_{\text{disrupt}}$.
+\end{itemize}

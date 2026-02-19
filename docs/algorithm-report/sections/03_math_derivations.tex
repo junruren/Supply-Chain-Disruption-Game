@@ -1,0 +1,164 @@
+\section*{Mathematical Derivations}
+
+\subsection*{Symbol Glossary}
+\begin{center}
+\begin{tabular}{>{\raggedright\arraybackslash}p{2.0cm}p{10.8cm}}
+\toprule
+Symbol & Meaning \\
+\midrule
+$\mu,\sigma$ & Weekly demand mean and standard deviation \\
+$m$ & Demand mean multiplier during disruption \\
+$L_O,L_L$ & Overseas and local lead times (weeks) \\
+$h,b$ & Holding and backorder cost per unit per week \\
+$c_O,c_L$ & Overseas and local purchase cost per unit \\
+$OH_t, BO_t$ & On-hand inventory and backorders at week $t$ decision point \\
+$IP_t$ & Inventory position at week $t$ \\
+$EP_t$ & Expedite position (local-protected position) at week $t$ \\
+$S_{\text{total}}$ & Target total inventory position \\
+$s_{\text{fast}}$ & Local-channel target in normal weeks \\
+$s_{\text{disrupt}}$ & Local-channel target in disruption weeks \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection*{A. Foundation 1: Newsvendor Critical Fractile}
+For linear underage and overage costs, optimal quantile condition is:
+\begin{equation}
+\alpha = \frac{C_u}{C_u + C_o}
+\end{equation}
+where $C_u$ is underage cost and $C_o$ is overage cost.
+For a normal distribution, safety factor is:
+\begin{equation}
+z = \Phi^{-1}(\alpha)
+\end{equation}
+
+In this application:
+\begin{equation}
+C_u = b, \qquad C_o = h
+\end{equation}
+so
+\begin{equation}
+\alpha_{\text{total}} = \frac{b}{b+h}
+\end{equation}
+
+\subsection*{B. Foundation 2: Periodic-Review Base-Stock}
+With weekly review period $r=1$ and deterministic lead time $L$, the protection-period target is:
+\begin{equation}
+B(L) = (1+L)\mu + z\sigma\sqrt{1+L}
+\end{equation}
+
+This is used as the closed-form initializer of order-up-to targets.
+
+\subsection*{C. Dual-Index Parameter Initializers}
+
+\paragraph{Total inventory target}
+Using overseas lead time $L_O$:
+\begin{equation}
+S_{\text{total}} = (1+L_O)\mu + z\sigma\sqrt{1+L_O}
+\end{equation}
+
+\paragraph{Fast-channel target in normal weeks}
+Local channel has incremental unit premium:
+\begin{equation}
+\Delta c = \max(0, c_L - c_O)
+\end{equation}
+Use effective overage proxy for local expedites:
+\begin{equation}
+C_{o,\text{fast}} = h + \Delta c
+\end{equation}
+Fast-channel fractile and safety factor:
+\begin{equation}
+\alpha_{\text{fast}} = \frac{b}{b + C_{o,\text{fast}}},
+\qquad z_{\text{fast}} = \Phi^{-1}(\alpha_{\text{fast}})
+\end{equation}
+Then
+\begin{equation}
+s_{\text{fast}} = (1+L_L)\mu + z_{\text{fast}}\sigma\sqrt{1+L_L}
+\end{equation}
+
+\paragraph{Fast-channel target in disruption weeks}
+Demand mean is scaled by disruption multiplier $m$:
+\begin{equation}
+\mu_{\text{disrupt}} = m\mu
+\end{equation}
+Then
+\begin{equation}
+s_{\text{disrupt}} = (1+L_L)\mu_{\text{disrupt}} + z\sigma\sqrt{1+L_L}
+\end{equation}
+
+\subsection*{D. Weekly State Definitions}
+\begin{equation}
+\text{net\_on\_hand}_t = OH_t - BO_t
+\end{equation}
+\begin{equation}
+IP_t = \text{net\_on\_hand}_t + \sum \text{pipeline}^{(L)}_t + \sum \text{pipeline}^{(O)}_t
+\end{equation}
+\begin{equation}
+EP_t = \text{net\_on\_hand}_t + \sum \text{pipeline}^{(L)}_t
+\end{equation}
+
+\subsection*{E. Weekly Dual-Index Control Law}
+
+\paragraph{Local channel}
+Define local target:
+\begin{equation}
+\text{target}_L =
+\begin{cases}
+s_{\text{disrupt}}, & \text{if overseas unavailable} \\
+s_{\text{fast}}, & \text{if overseas available}
+\end{cases}
+\end{equation}
+Raw local order:
+\begin{equation}
+q^{(L)}_{t,\text{raw}} = \max(0, \text{target}_L - EP_t)
+\end{equation}
+Rounded and capacity-truncated local order:
+\begin{equation}
+q^{(L)}_t = \min\left(\operatorname{RoundHalfUp}(q^{(L)}_{t,\text{raw}}),\; \text{cap}_L\right)
+\end{equation}
+if local is enabled.
+
+\paragraph{Overseas channel}
+If overseas is unavailable this week:
+\begin{equation}
+q^{(O)}_t = 0
+\end{equation}
+Else:
+\begin{equation}
+q^{(O)}_{t,\text{raw}} = \max\left(0,\; S_{\text{total}} - (IP_t + q^{(L)}_t)\right)
+\end{equation}
+\begin{equation}
+q^{(O)}_t = \operatorname{RoundHalfUp}(q^{(O)}_{t,\text{raw}})
+\end{equation}
+
+\subsection*{F. Integerization Rule}
+\begin{equation}
+\operatorname{RoundHalfUp}(x)=
+\begin{cases}
+0, & x \le 0 \\
+\lfloor x + 0.5 \rfloor, & x > 0
+\end{cases}
+\end{equation}
+
+\subsection*{G. Weekly Inventory and Cost Reconciliation}
+End-of-week inventory update from realized demand $D_t$:
+\begin{equation}
+OH_{t,\text{end}} = \max\left(0,\; OH_t - (D_t + BO_t)\right)
+\end{equation}
+\begin{equation}
+BO_{t,\text{end}} = \max\left(0,\; (D_t + BO_t) - OH_t\right)
+\end{equation}
+
+Weekly cost decomposition:
+\begin{equation}
+\text{PurchaseCost}_t = c_O q^{(O)}_{t,\text{accepted}} + c_L q^{(L)}_{t,\text{accepted}}
+\end{equation}
+\begin{equation}
+\text{BackorderCost}_t = b \cdot \max(0, D_t + BO_t - OH_t)
+\end{equation}
+\begin{equation}
+\text{HoldingCost}_t = h \cdot \max(0, OH_t - D_t - BO_t)
+\end{equation}
+\begin{equation}
+\text{WeekCost}_t = \text{PurchaseCost}_t + \text{BackorderCost}_t + \text{HoldingCost}_t
+\end{equation}

@@ -1,0 +1,47 @@
+\section*{Code Traceability: Equation to Implementation}
+
+\begin{longtable}{>{\raggedright\arraybackslash}p{5.4cm}p{7.4cm}}
+\toprule
+Rule or Equation & Function and File \\
+\midrule
+\endfirsthead
+\toprule
+Rule or Equation & Function and File \\
+\midrule
+\endhead
+
+$\text{net\_on\_hand}, IP, EP$ definitions & \texttt{PolicyContext.net\_on\_hand}, \texttt{PolicyContext.inventory\_position}, \texttt{PolicyContext.expedite\_position} in \texttt{sc\_game\_copilot/copilot/policies/base.py} \\
+
+Half-up rounding rule & \texttt{round\_half\_up} in \texttt{sc\_game\_copilot/copilot/policies/base.py} \\
+
+Dual-index default parameter initialization ($S_{\text{total}}, s_{\text{fast}}, s_{\text{disrupt}}$) & \texttt{DualIndexPolicy.default\_params} in \texttt{sc\_game\_copilot/copilot/policies/dual\_index.py} \\
+
+Dual-index weekly local decision branch (normal vs disrupted) & \texttt{DualIndexPolicy.recommend} local-target branch in \texttt{sc\_game\_copilot/copilot/policies/dual\_index.py} \\
+
+Dual-index weekly overseas decision and disruption forcing to zero & \texttt{DualIndexPolicy.recommend} overseas branch in \texttt{sc\_game\_copilot/copilot/policies/dual\_index.py} \\
+
+Single base-stock initializer and weekly fallback decision & \texttt{SingleBaseStockPolicy.default\_params} and \texttt{SingleBaseStockPolicy.recommend} in \texttt{sc\_game\_copilot/copilot/policies/single\_base\_stock.py} \\
+
+Start-of-week arrivals and pipeline shift & \texttt{start\_week\_receipt\_and\_shift} in \texttt{sc\_game\_copilot/copilot/state.py} \\
+
+Order acceptance constraints and pipeline tail update & \texttt{apply\_orders\_to\_pipeline} and \texttt{lock\_orders} in \texttt{sc\_game\_copilot/copilot/state.py} \\
+
+End-of-week inventory and backorder equations & \texttt{compute\_end\_state} in \texttt{sc\_game\_copilot/copilot/state.py} \\
+
+Week finalization and state carry-forward & \texttt{finalize\_week} in \texttt{sc\_game\_copilot/copilot/state.py} \\
+
+Weekly cost equation (purchase + holding + backorder) & \texttt{compute\_week\_cost} in \texttt{sc\_game\_copilot/copilot/cost.py} \\
+
+Order Decision UI pipeline to policy context & \texttt{\_render\_order\_tab} in \texttt{sc\_game\_copilot/app.py} \\
+
+Week Results demand entry and finalize action & \texttt{\_render\_results\_tab} in \texttt{sc\_game\_copilot/app.py} \\
+
+\bottomrule
+\end{longtable}
+
+\subsection*{Implementation Notes}
+\begin{itemize}
+    \item Live play does not enforce a hard horizon cutoff in recommendation calls.
+    \item Disruption status is entered from the Order Decision screen and applied immediately to recommendation logic.
+    \item Demand entered in Week Results updates next-week state after \texttt{finalize\_week}.
+\end{itemize}

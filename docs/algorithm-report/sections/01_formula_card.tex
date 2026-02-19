@@ -1,0 +1,74 @@
+\section*{Formula Card (In-Class Reference)}
+
+\subsection*{Inputs Needed Each Week}
+\begin{itemize}
+    \item On-hand inventory at week start: $OH_t$
+    \item Backorders at week start: $BO_t$
+    \item Current pipeline quantities for local and overseas channels
+    \item Overseas availability this week (available or disrupted)
+\end{itemize}
+
+\subsection*{6-Step Weekly Flow}
+\begin{enumerate}
+    \item Receive arrivals from both pipelines.
+    \item Enter $OH_t$ and $BO_t$ from the game screen.
+    \item Mark whether overseas is disrupted this week.
+    \item Compute recommendation from $IP$ and $EP$ (formulas below).
+    \item Submit/lock orders (local and overseas if allowed).
+    \item Enter realized demand and advance to next week.
+\end{enumerate}
+
+\subsection*{Core State Formulas}
+\[
+\text{net\_on\_hand}_t = OH_t - BO_t
+\]
+\[
+IP_t = \text{net\_on\_hand}_t + \sum \text{pipeline}^{(L)}_t + \sum \text{pipeline}^{(O)}_t
+\]
+\[
+EP_t = \text{net\_on\_hand}_t + \sum \text{pipeline}^{(L)}_t
+\]
+
+\subsection*{Dual-Index Weekly Order Rules}
+Let $S_{\text{total}}$, $s_{\text{fast}}$, and $s_{\text{disrupt}}$ be policy parameters.
+
+\textbf{Local order (normal week):}
+\[
+q^{(L)}_t = \max\left(0,\; s_{\text{fast}} - EP_t\right)
+\]
+
+\textbf{Local order (disruption week):}
+\[
+q^{(L)}_t = \max\left(0,\; s_{\text{disrupt}} - EP_t\right)
+\]
+then cap by local capacity:
+\[
+q^{(L)}_t \leftarrow \min\left(q^{(L)}_t,\; \text{cap}_L\right)
+\]
+
+\textbf{Overseas order (only if available):}
+\[
+q^{(O)}_t = \max\left(0,\; S_{\text{total}} - (IP_t + q^{(L)}_t)\right)
+\]
+
+\textbf{Disruption override:}
+\[
+\text{if overseas disrupted, } q^{(O)}_t = 0
+\]
+
+\subsection*{Rounding Rule}
+The implementation uses half-up integer rounding:
+\[
+\operatorname{RoundHalfUp}(x)=
+\begin{cases}
+0, & x \le 0 \\
+\lfloor x + 0.5 \rfloor, & x > 0
+\end{cases}
+\]
+
+\subsection*{Quick Branch: If Disrupted This Week}
+\begin{itemize}
+    \item Force overseas recommendation to 0.
+    \item Use $s_{\text{disrupt}}$ instead of $s_{\text{fast}}$ for local target.
+    \item Keep tracking overseas pipeline arrivals from earlier placed orders.
+\end{itemize}
