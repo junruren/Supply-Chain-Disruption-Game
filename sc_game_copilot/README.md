@@ -92,13 +92,15 @@ python -m pytest .
 
 ## Configuration and Session Files
 
-- Config JSON stores game parameters and default policy state.
-- Session JSON stores:
+- Config JSON stores only game parameters (`GameConfig`).
+- Session JSON stores a full bundle:
+  - config snapshot
   - current week index
   - pipelines
   - disruption state
   - history and cumulative cost
-  - policy parameters
+  - policy name and policy parameters
+  - tune seed/window settings
 
 Both are loadable from the sidebar.
 
@@ -114,8 +116,8 @@ These setup tools use a simulation window (`H` weeks) as a long-run proxy. Live 
 ## Documentation
 
 - Algorithm report (LaTeX + PDF):
-  - `docs/algorithm-report/main.tex`
-  - `docs/algorithm-report/report.pdf`
+  - `../docs/algorithm-report/report.tex`
+  - `../docs/algorithm-report/report.pdf`
 
 ## Development Notes
 

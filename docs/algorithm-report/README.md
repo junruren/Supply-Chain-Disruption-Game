@@ -6,19 +6,12 @@ This directory contains a standalone PDF report describing how weekly order reco
 
 ```bash
 cd docs/algorithm-report
-latexmk -pdf -interaction=nonstopmode -halt-on-error main.tex
+latexmk -pdf -interaction=nonstopmode -halt-on-error report.tex
 ```
 
 Primary build output:
 
-- `docs/algorithm-report/main.pdf`
-
-Create the requested deliverable name:
-
-```bash
-cd docs/algorithm-report
-cp main.pdf report.pdf
-```
+- `docs/algorithm-report/report.pdf`
 
 Final deliverable:
 
@@ -26,7 +19,7 @@ Final deliverable:
 
 ## Structure
 
-- `main.tex`
+- `report.tex`
 - `sections/01_formula_card.tex`
 - `sections/02_runbook.tex`
 - `sections/03_math_derivations.tex`
