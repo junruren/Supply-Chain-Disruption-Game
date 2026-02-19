@@ -1,3 +1,5 @@
+"""Public package exports for the Copilot core engine."""
+
 from .config import GameConfig
 from .optimize import OptimizationResult, optimize_dual_index
 from .simulation import SupplierRecommendation, recommend_supplier_setup, simulate_policy

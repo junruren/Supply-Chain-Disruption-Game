@@ -1,3 +1,5 @@
+"""Parameter search utilities for dual-index policy tuning."""
+
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -10,6 +12,8 @@ from .simulation import simulate_policy
 
 @dataclass(frozen=True)
 class OptimizationResult:
+    """Summary of dual-index optimization output and search effort."""
+
     best_params: dict[str, float]
     best_mean_cost: float
     best_std_cost: float
@@ -18,6 +22,7 @@ class OptimizationResult:
 
 
 def _normalize_dual_params(params: dict[str, float]) -> dict[str, float]:
+    """Clamp dual-index parameters to nonnegative numeric values."""
     return {
         "S_total": max(0.0, float(params["S_total"])),
         "s_fast": max(0.0, float(params["s_fast"])),
@@ -33,6 +38,7 @@ def optimize_dual_index(
     seed: int = 42,
     base_params: dict[str, float] | None = None,
 ) -> OptimizationResult:
+    """Tune dual-index parameters using a two-stage Monte Carlo grid search."""
     if not (config.enabled_suppliers.use_local and config.enabled_suppliers.use_overseas):
         raise ValueError("Dual-index optimization requires both suppliers to be enabled.")
 

@@ -1,3 +1,5 @@
+"""Session state transitions for weekly gameplay and reconciliation."""
+
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass, field
@@ -10,6 +12,8 @@ from .validation import ConsistencyCheck, reconcile_state, validate_consistency
 
 @dataclass
 class WeekDraft:
+    """Mutable draft of the currently open week prior to finalization."""
+
     week: int
     on_hand_start: int
     backorder_start: int
@@ -31,6 +35,8 @@ class WeekDraft:
 
 @dataclass
 class WeekRecord:
+    """Immutable historical record for one completed game week."""
+
     week: int
     orders_recommended: dict[str, int]
     orders_submitted: dict[str, int]
@@ -48,11 +54,14 @@ class WeekRecord:
     discrepancy: dict[str, Any] = field(default_factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
+        """Serialize the weekly record into JSON-compatible data."""
         return asdict(self)
 
 
 @dataclass
 class GameSession:
+    """Persistent session state tracked across all weeks in one game."""
+
     week_index: int
     on_hand_start: int
     backorder_start: int
@@ -66,6 +75,7 @@ class GameSession:
     active_week: Optional[WeekDraft] = None
 
     def to_dict(self) -> dict[str, Any]:
+        """Serialize full session state, including history and active draft."""
         return {
             "week_index": self.week_index,
             "on_hand_start": self.on_hand_start,
@@ -82,6 +92,7 @@ class GameSession:
 
     @classmethod
     def from_dict(cls, data: dict[str, Any], config: GameConfig) -> "GameSession":
+        """Deserialize session state and validate pipeline lengths."""
         history = [WeekRecord(**entry) for entry in data.get("history", [])]
         active_week_data = data.get("active_week")
         active_week = WeekDraft(**active_week_data) if active_week_data is not None else None
@@ -104,6 +115,7 @@ class GameSession:
 
 
 def _validate_pipeline_lengths(session: GameSession, config: GameConfig) -> None:
+    """Ensure pipeline arrays match configured lead times."""
     if len(session.pipeline_local) != config.local.lead_time_weeks:
         raise ValueError(
             f"Local pipeline length {len(session.pipeline_local)} does not match lead time {config.local.lead_time_weeks}."
@@ -121,6 +133,7 @@ def initialize_session(
     policy_name: str,
     policy_params: dict[str, float],
 ) -> GameSession:
+    """Create a fresh session at week 1 using validated configuration."""
     config.validate()
     setup_cost = compute_setup_cost(config)
     return GameSession(
@@ -139,6 +152,7 @@ def initialize_session(
 
 
 def _shift_pipeline(pipeline: list[int]) -> tuple[int, list[int]]:
+    """Pop this week's arrival and shift pipeline one week closer to arrival."""
     if not pipeline:
         return 0, []
     arrival = int(pipeline[0])
@@ -180,6 +194,7 @@ def update_active_week_inputs(
     overseas_available: bool,
     disruption_remaining_input: Optional[int],
 ) -> None:
+    """Apply user-entered week-start values to the active week draft."""
     if session.active_week is None:
         raise ValueError("No active week is open. Call start_week_receipt_and_shift first.")
 
@@ -202,6 +217,7 @@ def apply_orders_to_pipeline(
     use_local: bool,
     use_overseas: bool,
 ) -> tuple[int, int, list[int], list[int], list[str]]:
+    """Apply order constraints and write accepted quantities into pipeline tails."""
     warnings: list[str] = []
 
     local_order = max(0, int(order_local))
@@ -247,6 +263,7 @@ def lock_orders(
     orders_recommended: dict[str, int],
     orders_submitted: dict[str, int],
 ) -> list[str]:
+    """Lock submitted orders for the active week and update pipeline state."""
     if session.active_week is None:
         start_week_receipt_and_shift(session)
 
@@ -296,12 +313,14 @@ def compute_end_state(
     backorder_start: int,
     demand: int,
 ) -> tuple[int, int]:
+    """Compute end-of-week on-hand and backorder values from realized demand."""
     on_hand_end = max(0, int(on_hand_start) - (int(demand) + int(backorder_start)))
     backorder_end = max(0, (int(demand) + int(backorder_start)) - int(on_hand_start))
     return on_hand_end, backorder_end
 
 
 def _advance_disruption_state(session: GameSession, config: GameConfig, draft: WeekDraft) -> None:
+    """Update disruption countdown after week finalization."""
     if draft.disruption_remaining_input is not None:
         if draft.overseas_available:
             session.overseas_disruption_remaining = 0
@@ -334,6 +353,7 @@ def finalize_week(
     reported_week_cost: Optional[float] = None,
     reported_cumulative_cost: Optional[float] = None,
 ) -> tuple[WeekRecord, ConsistencyCheck, WeekCostBreakdown]:
+    """Finalize active week, reconcile values, and advance session to next week."""
     if session.active_week is None:
         raise ValueError("No active week to finalize.")
     if not session.active_week.orders_locked:

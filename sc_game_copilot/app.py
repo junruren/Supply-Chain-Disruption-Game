@@ -1,3 +1,5 @@
+"""Streamlit UI for the Supply Chain Disruption Game Copilot."""
+
 from __future__ import annotations
 
 import json
@@ -32,6 +34,7 @@ SCREENS = ["Setup / Config", "Order Decision", "Week Results", "History & Export
 
 
 def _init_state() -> None:
+    """Initialize required Streamlit session keys with safe defaults."""
     if "config" not in st.session_state:
         st.session_state.config = GameConfig.practice_defaults()
     if "policy_name" not in st.session_state:
@@ -50,12 +53,14 @@ def _init_state() -> None:
 
 
 def _safe_rerun() -> None:
+    """Rerun the Streamlit app using available API across versions."""
     if hasattr(st, "rerun"):
         st.rerun()
     st.experimental_rerun()
 
 
 def _sync_policy_state() -> None:
+    """Ensure selected policy is valid for currently enabled suppliers."""
     cfg: GameConfig = st.session_state.config
     allowed = available_policies(
         use_local=cfg.enabled_suppliers.use_local,
@@ -67,6 +72,7 @@ def _sync_policy_state() -> None:
 
 
 def _bundle_for_download() -> dict[str, Any]:
+    """Build a portable JSON bundle for session export."""
     cfg: GameConfig = st.session_state.config
     session: Optional[GameSession] = st.session_state.session
     return {
@@ -81,6 +87,7 @@ def _bundle_for_download() -> dict[str, Any]:
 
 
 def _load_bundle(bundle: dict[str, Any]) -> None:
+    """Restore config/session/policy state from an exported bundle."""
     cfg = GameConfig.from_dict(bundle.get("config", {}))
     policy_name = str(bundle.get("policy_name", POLICY_DUAL_INDEX))
     policy_params = dict(bundle.get("policy_params", {}))
@@ -98,6 +105,7 @@ def _load_bundle(bundle: dict[str, Any]) -> None:
 
 
 def _flatten_history(session: GameSession) -> pd.DataFrame:
+    """Convert weekly history records into a flat dataframe for display/export."""
     rows: list[dict[str, Any]] = []
     for rec in session.history:
         rows.append(
@@ -124,6 +132,7 @@ def _flatten_history(session: GameSession) -> pd.DataFrame:
 
 
 def _render_sidebar() -> None:
+    """Render sidebar controls for load/save, policy selection, and quick state view."""
     st.sidebar.title("Copilot")
 
     cfg: GameConfig = st.session_state.config
@@ -198,6 +207,7 @@ def _render_sidebar() -> None:
 
 
 def _render_setup_tab() -> None:
+    """Render setup/configuration UI, policy tuning, and session start actions."""
     cfg: GameConfig = st.session_state.config
 
     st.subheader("Setup / Config")
@@ -424,6 +434,7 @@ def _render_setup_tab() -> None:
 
 
 def _render_order_tab() -> None:
+    """Render weekly order decision inputs, recommendations, and lock action."""
     st.subheader("Order Decision")
     session: Optional[GameSession] = st.session_state.session
     cfg: GameConfig = st.session_state.config
@@ -644,6 +655,7 @@ def _render_order_tab() -> None:
 
 
 def _render_results_tab() -> None:
+    """Render realized-demand entry, reconciliation options, and week finalization."""
     st.subheader("Week Results")
     session: Optional[GameSession] = st.session_state.session
     cfg: GameConfig = st.session_state.config
@@ -838,6 +850,7 @@ def _render_results_tab() -> None:
 
 
 def _render_history_tab() -> None:
+    """Render historical table/charts and CSV export controls."""
     st.subheader("History & Export")
     session: Optional[GameSession] = st.session_state.session
 
@@ -866,6 +879,7 @@ def _render_history_tab() -> None:
 
 
 def main() -> None:
+    """App entrypoint used by Streamlit runtime."""
     st.set_page_config(page_title="Supply Chain Disruption Game Copilot", layout="wide")
     _init_state()
     _sync_policy_state()

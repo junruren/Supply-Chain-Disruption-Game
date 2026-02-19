@@ -1,3 +1,5 @@
+"""Single-channel base-stock policy used as a simpler fallback mode."""
+
 from __future__ import annotations
 
 import math
@@ -8,9 +10,12 @@ from .base import OrderRecommendation, PolicyContext, PolicyEngine, round_half_u
 
 
 class SingleBaseStockPolicy(PolicyEngine):
+    """Order-up-to policy for sessions using exactly one supplier channel."""
+
     name = "single_base_stock"
 
     def default_params(self, config: GameConfig) -> dict[str, float]:
+        """Initialize base-stock level from periodic-review approximation."""
         b = config.backorder_cost_per_unit_week
         h = config.holding_cost_per_unit_week
         alpha = b / (b + h) if (b + h) > 0 else 0.5
@@ -32,6 +37,7 @@ class SingleBaseStockPolicy(PolicyEngine):
         params: dict[str, float],
         config: GameConfig,
     ) -> OrderRecommendation:
+        """Recommend a single-channel replenishment quantity for the week."""
         warnings: list[str] = []
         b_target = float(params.get("B", 0.0))
 

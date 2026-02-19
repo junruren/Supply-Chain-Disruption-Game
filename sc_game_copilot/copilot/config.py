@@ -1,3 +1,5 @@
+"""Configuration models and validation for the Supply Chain Copilot."""
+
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass, field
@@ -8,6 +10,8 @@ SCHEMA_VERSION = 1
 
 @dataclass
 class DemandConfig:
+    """Demand distribution settings used by live play and simulation."""
+
     distribution: str = "normal"
     mean: float = 600.0
     stdev: float = 250.0
@@ -16,6 +20,7 @@ class DemandConfig:
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> "DemandConfig":
+        """Deserialize demand settings from a JSON-compatible dictionary."""
         return cls(
             distribution=str(data.get("distribution", "normal")),
             mean=float(data.get("mean", 600.0)),
@@ -25,6 +30,7 @@ class DemandConfig:
         )
 
     def validate(self) -> None:
+        """Validate demand configuration values."""
         if self.distribution.lower() != "normal":
             raise ValueError("Only normal demand distribution is supported in v1.")
         if self.mean < 0:
@@ -37,6 +43,8 @@ class DemandConfig:
 
 @dataclass
 class SupplierConfig:
+    """Supplier parameters shared by local and overseas channels."""
+
     setup_cost: float
     lead_time_weeks: int
     unit_cost: float
@@ -46,6 +54,7 @@ class SupplierConfig:
 
     @classmethod
     def from_dict(cls, data: dict[str, Any], *, is_overseas: bool) -> "SupplierConfig":
+        """Deserialize a supplier definition with channel-specific defaults."""
         return cls(
             setup_cost=float(data.get("setup_cost", 3000.0)),
             lead_time_weeks=int(data.get("lead_time_weeks", 3 if is_overseas else 1)),
@@ -68,6 +77,7 @@ class SupplierConfig:
         )
 
     def validate(self, *, is_overseas: bool) -> None:
+        """Validate supplier parameters, including disruption fields for overseas."""
         if self.setup_cost < 0:
             raise ValueError("Supplier setup cost must be >= 0.")
         if self.lead_time_weeks < 1:
@@ -87,23 +97,29 @@ class SupplierConfig:
 
 @dataclass
 class EnabledSuppliers:
+    """Flags indicating which supplier channels are available to the player."""
+
     use_overseas: bool = True
     use_local: bool = True
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> "EnabledSuppliers":
+        """Deserialize enabled supplier flags from dictionary data."""
         return cls(
             use_overseas=bool(data.get("use_overseas", True)),
             use_local=bool(data.get("use_local", True)),
         )
 
     def validate(self) -> None:
+        """Ensure that at least one supplier is enabled."""
         if not self.use_overseas and not self.use_local:
             raise ValueError("At least one supplier must be enabled.")
 
 
 @dataclass
 class GameConfig:
+    """Top-level game configuration used to initialize a planning session."""
+
     review_period_weeks: int = 1
     initial_on_hand: int = 2000
     initial_backorder: int = 0
@@ -136,6 +152,7 @@ class GameConfig:
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> "GameConfig":
+        """Deserialize and validate a full game configuration."""
         cfg = cls(
             review_period_weeks=int(data.get("review_period_weeks", 1)),
             initial_on_hand=int(data.get("initial_on_hand", 2000)),
@@ -156,14 +173,17 @@ class GameConfig:
 
     @classmethod
     def practice_defaults(cls) -> "GameConfig":
+        """Return a validated default configuration matching practice settings."""
         cfg = cls()
         cfg.validate()
         return cfg
 
     def to_dict(self) -> dict[str, Any]:
+        """Serialize the configuration into a JSON-compatible dictionary."""
         return asdict(self)
 
     def validate(self) -> None:
+        """Validate all top-level and nested configuration constraints."""
         if self.schema_version != SCHEMA_VERSION:
             raise ValueError(
                 f"Unsupported config schema_version={self.schema_version}. Expected {SCHEMA_VERSION}."
@@ -183,5 +203,5 @@ class GameConfig:
 
 
 def config_from_json_dict(data: dict[str, Any]) -> GameConfig:
-    """Backward-compatible entrypoint for loading config JSON."""
+    """Backward-compatible helper for loading a ``GameConfig`` from JSON data."""
     return GameConfig.from_dict(data)

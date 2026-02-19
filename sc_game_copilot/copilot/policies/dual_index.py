@@ -1,3 +1,5 @@
+"""Dual-index base-stock policy for two-supplier weekly ordering."""
+
 from __future__ import annotations
 
 import math
@@ -8,9 +10,12 @@ from .base import OrderRecommendation, PolicyContext, PolicyEngine, round_half_u
 
 
 class DualIndexPolicy(PolicyEngine):
+    """Two-index policy balancing near-term responsiveness and total stock level."""
+
     name = "dual_index"
 
     def default_params(self, config: GameConfig) -> dict[str, float]:
+        """Initialize dual-index targets from newsvendor/base-stock approximations."""
         b = config.backorder_cost_per_unit_week
         h = config.holding_cost_per_unit_week
         mu = config.demand.mean
@@ -45,6 +50,7 @@ class DualIndexPolicy(PolicyEngine):
         params: dict[str, float],
         config: GameConfig,
     ) -> OrderRecommendation:
+        """Recommend local and overseas orders for the current week."""
         warnings: list[str] = []
 
         s_total = float(params.get("S_total", 0.0))

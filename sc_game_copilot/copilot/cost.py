@@ -1,3 +1,5 @@
+"""Cost calculation utilities for weekly game accounting."""
+
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -7,12 +9,15 @@ from .config import GameConfig
 
 @dataclass(frozen=True)
 class WeekCostBreakdown:
+    """Structured view of weekly purchase, backorder, and holding costs."""
+
     purchase_cost: float
     backorder_cost: float
     holding_cost: float
 
     @property
     def total(self) -> float:
+        """Return total weekly cost across all components."""
         return self.purchase_cost + self.backorder_cost + self.holding_cost
 
 
@@ -39,6 +44,7 @@ def compute_week_cost(
 
 
 def compute_setup_cost(config: GameConfig) -> float:
+    """Compute one-time setup cost based on enabled supplier channels."""
     setup = 0.0
     if config.enabled_suppliers.use_overseas:
         setup += float(config.overseas.setup_cost)

@@ -1,3 +1,5 @@
+"""Monte Carlo simulation utilities for policy evaluation and setup guidance."""
+
 from __future__ import annotations
 
 from dataclasses import dataclass, replace
@@ -19,6 +21,8 @@ from .state import apply_orders_to_pipeline, compute_end_state
 
 @dataclass(frozen=True)
 class SimulationSummary:
+    """Aggregate statistics from repeated policy simulation runs."""
+
     mean_total_cost: float
     std_total_cost: float
     run_costs: list[float]
@@ -26,6 +30,8 @@ class SimulationSummary:
 
 @dataclass(frozen=True)
 class SupplierRecommendation:
+    """Best simulated supplier setup recommendation and associated metrics."""
+
     use_overseas: bool
     use_local: bool
     policy_name: str
@@ -40,6 +46,7 @@ def _sample_demand(
     *,
     disrupted: bool,
 ) -> int:
+    """Sample integer demand from configured normal distribution for one week."""
     mean = config.demand.mean * (config.demand.disruption_mean_multiplier if disrupted else 1.0)
     draw = float(rng.normal(mean, config.demand.stdev))
     if config.demand.truncate_at_zero:
@@ -55,6 +62,7 @@ def _simulate_single_run(
     horizon_weeks: int,
     rng: np.random.Generator,
 ) -> float:
+    """Run one stochastic trajectory and return total cost over the horizon."""
     policy = get_policy(policy_name)
 
     on_hand = int(config.initial_on_hand)
@@ -137,6 +145,7 @@ def simulate_policy(
     horizon_weeks: int,
     seed: int = 42,
 ) -> SimulationSummary:
+    """Estimate policy performance over multiple Monte Carlo runs."""
     if n_runs < 1:
         raise ValueError("n_runs must be >= 1")
     if horizon_weeks < 1:
@@ -166,6 +175,7 @@ def recommend_supplier_setup(
     horizon_weeks: int,
     seed: int = 42,
 ) -> SupplierRecommendation:
+    """Select the lowest expected-cost supplier setup via simulation."""
     candidates = [
         EnabledSuppliers(use_overseas=True, use_local=False),
         EnabledSuppliers(use_overseas=False, use_local=True),
