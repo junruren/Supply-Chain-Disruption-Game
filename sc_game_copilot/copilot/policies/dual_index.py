@@ -75,12 +75,8 @@ class DualIndexPolicy(PolicyEngine):
             warnings.append("Overseas supplier disrupted/unavailable; overseas order forced to 0.")
             q_overseas = 0
         else:
-            if ctx.horizon_weeks is not None and (ctx.week_index + config.overseas.lead_time_weeks) > ctx.horizon_weeks:
-                warnings.append("Overseas order blocked by horizon constraint.")
-                q_overseas = 0
-            else:
-                q_overseas_raw = max(0.0, s_total - (ip + q_local))
-                q_overseas = round_half_up(q_overseas_raw)
+            q_overseas_raw = max(0.0, s_total - (ip + q_local))
+            q_overseas = round_half_up(q_overseas_raw)
 
         details = {
             "IP": ip,

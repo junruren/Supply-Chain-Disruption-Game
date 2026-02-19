@@ -43,6 +43,8 @@ def _init_state() -> None:
         st.session_state.session = None
     if "rng_seed" not in st.session_state:
         st.session_state.rng_seed = 42
+    if "tune_horizon_weeks" not in st.session_state:
+        st.session_state.tune_horizon_weeks = 52
     if "active_screen" not in st.session_state:
         st.session_state.active_screen = "Setup / Config"
 
@@ -74,6 +76,7 @@ def _bundle_for_download() -> dict[str, Any]:
         "policy_name": st.session_state.policy_name,
         "policy_params": st.session_state.policy_params,
         "rng_seed": st.session_state.rng_seed,
+        "tune_horizon_weeks": st.session_state.tune_horizon_weeks,
     }
 
 
@@ -87,6 +90,7 @@ def _load_bundle(bundle: dict[str, Any]) -> None:
     st.session_state.policy_name = policy_name
     st.session_state.policy_params = policy_params
     st.session_state.rng_seed = int(bundle.get("rng_seed", 42))
+    st.session_state.tune_horizon_weeks = int(bundle.get("tune_horizon_weeks", 52) or 52)
     st.session_state.session = (
         None if session_data is None else GameSession.from_dict(session_data, cfg)
     )
@@ -221,17 +225,7 @@ def _render_setup_tab() -> None:
             )
             truncate_zero = st.checkbox("Truncate simulated demand at zero", value=bool(cfg.demand.truncate_at_zero))
         with c3:
-            use_horizon = st.checkbox(
-                "Specify simulation horizon",
-                value=cfg.horizon_weeks is not None,
-            )
-            horizon_weeks = st.number_input(
-                "Horizon weeks",
-                min_value=1,
-                value=int(cfg.horizon_weeks or 20),
-                step=1,
-                disabled=not use_horizon,
-            )
+            st.caption("Planning assumption: no fixed game horizon (long-run policy mode).")
             use_overseas = st.checkbox("Enable Overseas supplier", value=bool(cfg.enabled_suppliers.use_overseas))
             use_local = st.checkbox("Enable Local supplier", value=bool(cfg.enabled_suppliers.use_local))
 
@@ -307,7 +301,7 @@ def _render_setup_tab() -> None:
                     unit_cost=float(local_unit_cost),
                     capacity_per_week=int(local_capacity),
                 ),
-                horizon_weeks=(int(horizon_weeks) if use_horizon else None),
+                horizon_weeks=None,
                 enabled_suppliers=EnabledSuppliers(
                     use_overseas=bool(use_overseas),
                     use_local=bool(use_local),
@@ -350,9 +344,9 @@ def _render_setup_tab() -> None:
         tune_runs = st.number_input("Tune runs (N)", min_value=50, value=500, step=50)
     with o2:
         tune_horizon = st.number_input(
-            "Tune horizon (H)",
+            "Simulation window for long-run proxy (H weeks)",
             min_value=5,
-            value=int(cfg.horizon_weeks or 20),
+            key="tune_horizon_weeks",
             step=1,
         )
     with o3:

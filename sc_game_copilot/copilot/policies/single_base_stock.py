@@ -52,8 +52,6 @@ class SingleBaseStockPolicy(PolicyEngine):
         elif ctx.use_overseas and not ctx.use_local:
             if not ctx.overseas_available:
                 warnings.append("Overseas supplier disrupted/unavailable; overseas order forced to 0.")
-            elif ctx.horizon_weeks is not None and (ctx.week_index + config.overseas.lead_time_weeks) > ctx.horizon_weeks:
-                warnings.append("Overseas order blocked by horizon constraint.")
             else:
                 q_overseas = q
         else:
